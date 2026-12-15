@@ -8,6 +8,7 @@
 
 import { CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
 import { api } from './api';
+import { GROUP_ROW_HEIGHT_PX, spreadTimeTicks, timeGroupsPlugin } from './time-axis';
 import { displayTimezone, escapeHtml, formatAxisLabel, formatAxisPrice, formatDateTime, formatPrice, isoDateInDisplayZone } from './format';
 
 Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip);
@@ -16,27 +17,6 @@ const COLORS = {
     up: { line: '#047857', fill: 'rgba(4, 120, 87, 0.08)' },
     down: { line: '#b91c1c', fill: 'rgba(185, 28, 28, 0.08)' },
 };
-
-/** Ancho aproximado que necesita cada etiqueta del eje X ("24 de nov", "09:00 p. m.") más su separación. */
-const PIXELS_PER_TIME_TICK = 90;
-
-/**
- * Reparte las fechas del eje X de forma uniforme entre el inicio y el fin del rango, con tantas
- * como quepan en el ancho de la gráfica (de 3 a 7). Así no se superponen en el celular.
- * @param {import('chart.js').Scale} scale
- */
-function spreadTimeTicks(scale) {
-    const { min, max, width } = scale;
-
-    if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
-        return;
-    }
-
-    const count = Math.min(7, Math.max(3, Math.floor(width / PIXELS_PER_TIME_TICK)));
-    const step = (max - min) / (count - 1);
-
-    scale.ticks = Array.from({ length: count }, (_, index) => ({ value: min + step * index }));
-}
 
 export function initHistoryChart() {
     const els = {
@@ -62,10 +42,12 @@ export function initHistoryChart() {
 
     const chart = new Chart(els.canvas, {
         type: 'line',
+        plugins: [timeGroupsPlugin],
         data: { datasets: [{ data: [], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.2, fill: true }] },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { bottom: GROUP_ROW_HEIGHT_PX } },
             animation: { duration: 300 },
             interaction: { mode: 'index', intersect: false },
             parsing: false,
