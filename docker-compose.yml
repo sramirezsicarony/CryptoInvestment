@@ -1,0 +1,87 @@
+# CryptoInvestment con Docker: servidor web + programador de tareas + MySQL.
+#
+#   1. cp .env.example .env        (y escribe tu clave en COINMARKETCAP_API_KEY)
+#   2. docker compose up -d --build
+#   3. Abre http://localhost:8080
+#
+# Docker Compose lee COINMARKETCAP_API_KEY (y APP_PORT, si quieres otro puerto) del archivo .env
+# de esta carpeta. El .env NO se copia a la imagen.
+
+x-app-env: &app-env
+    APP_NAME: CryptoInvestment
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_URL: http://localhost:${APP_PORT:-8080}
+    APP_LOCALE: es
+    APP_FALLBACK_LOCALE: en
+    APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-America/Bogota}
+    APP_PORT: ${APP_PORT:-8080}
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_DATABASE: crypto_investment
+    DB_USERNAME: crypto
+    DB_PASSWORD: crypto
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: sync
+    COINMARKETCAP_API_KEY: ${COINMARKETCAP_API_KEY:-}
+    COINMARKETCAP_BASE_URL: https://pro-api.coinmarketcap.com
+    COINMARKETCAP_SNAPSHOT_MINUTES: ${COINMARKETCAP_SNAPSHOT_MINUTES:-5}
+
+x-app: &app
+    build: .
+    image: cryptoinvestment:latest
+    restart: unless-stopped
+    volumes:
+        - storage:/var/www/html/storage
+
+services:
+    app:
+        <<: *app
+        environment:
+            <<: *app-env
+            CONTAINER_ROLE: app
+        ports:
+            - "${APP_PORT:-8080}:8000"
+        depends_on:
+            db:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/up"]
+            interval: 10s
+            timeout: 5s
+            retries: 30
+            start_period: 120s
+
+    scheduler:
+        <<: *app
+        environment:
+            <<: *app-env
+            CONTAINER_ROLE: scheduler
+        command: ["php", "artisan", "schedule:work"]
+        depends_on:
+            app:
+                condition: service_healthy
+
+    db:
+        image: mysql:8.4
+        restart: unless-stopped
+        environment:
+            MYSQL_DATABASE: crypto_investment
+            MYSQL_USER: crypto
+            MYSQL_PASSWORD: crypto
+            MYSQL_ROOT_PASSWORD: root
+        volumes:
+            - db-data:/var/lib/mysql
+        healthcheck:
+            test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+            interval: 5s
+            timeout: 5s
+            retries: 30
+
+volumes:
+    db-data:
+    storage:
