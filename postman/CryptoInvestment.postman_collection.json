@@ -12,9 +12,21 @@
       "auth": {
         "type": "apikey",
         "apikey": [
-          { "key": "key", "value": "X-CMC_PRO_API_KEY", "type": "string" },
-          { "key": "value", "value": "{{cmc_api_key}}", "type": "string" },
-          { "key": "in", "value": "header", "type": "string" }
+          {
+            "key": "key",
+            "value": "X-CMC_PRO_API_KEY",
+            "type": "string"
+          },
+          {
+            "key": "value",
+            "value": "{{cmc_api_key}}",
+            "type": "string"
+          },
+          {
+            "key": "in",
+            "value": "header",
+            "type": "string"
+          }
         ]
       },
       "item": [
@@ -38,11 +50,22 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v1/key/info",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v1", "key", "info"]
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "key",
+                "info"
+              ]
             },
             "description": "Devuelve límites del plan y consumo actual de créditos. **No consume créditos**, pero sí cuenta para el límite por minuto."
           }
@@ -68,16 +91,39 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v1/cryptocurrency/map?listing_status=active&sort=cmc_rank&start=1&limit=5000",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v1", "cryptocurrency", "map"],
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "cryptocurrency",
+                "map"
+              ],
               "query": [
-                { "key": "listing_status", "value": "active" },
-                { "key": "sort", "value": "cmc_rank" },
-                { "key": "start", "value": "1" },
-                { "key": "limit", "value": "5000" }
+                {
+                  "key": "listing_status",
+                  "value": "active"
+                },
+                {
+                  "key": "sort",
+                  "value": "cmc_rank"
+                },
+                {
+                  "key": "start",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "5000"
+                }
               ]
             },
             "description": "Lista de monedas (id CMC, nombre, símbolo, slug, rank). El backend la sincroniza una vez al día en la tabla `cryptocurrencies` para que la búsqueda (F1) sea local e instantánea."
@@ -87,12 +133,28 @@
           "name": "Map - por símbolo",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v1/cryptocurrency/map?symbol=BTC,ETH,SOL",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v1", "cryptocurrency", "map"],
-              "query": [{ "key": "symbol", "value": "BTC,ETH,SOL" }]
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "cryptocurrency",
+                "map"
+              ],
+              "query": [
+                {
+                  "key": "symbol",
+                  "value": "BTC,ETH,SOL"
+                }
+              ]
             },
             "description": "Útil para verificar el id de CMC de un símbolo concreto."
           }
@@ -113,14 +175,37 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{cmc_base_url}}/v3/cryptocurrency/quotes/latest?id={{cmc_ids}}&convert=USD",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v3", "cryptocurrency", "quotes", "latest"],
+              "raw": "{{cmc_base_url}}/v3/cryptocurrency/quotes/latest?id={{cmc_ids}}&convert=USD&skip_invalid=true",
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v3",
+                "cryptocurrency",
+                "quotes",
+                "latest"
+              ],
               "query": [
-                { "key": "id", "value": "{{cmc_ids}}" },
-                { "key": "convert", "value": "USD" }
+                {
+                  "key": "id",
+                  "value": "{{cmc_ids}}"
+                },
+                {
+                  "key": "convert",
+                  "value": "USD"
+                },
+                {
+                  "key": "skip_invalid",
+                  "value": "true",
+                  "description": "Un id retirado de CMC no rompe todo el lote"
+                }
               ]
             },
             "description": "Precio, % de cambio 1h/24h/7d, volumen 24h, market cap y last_updated de todas las monedas seguidas en **una sola llamada** (1 crédito por cada 250 monedas)."
@@ -142,14 +227,32 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v2/cryptocurrency/quotes/latest?id={{cmc_ids}}&convert=USD",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v2", "cryptocurrency", "quotes", "latest"],
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v2",
+                "cryptocurrency",
+                "quotes",
+                "latest"
+              ],
               "query": [
-                { "key": "id", "value": "{{cmc_ids}}" },
-                { "key": "convert", "value": "USD" }
+                {
+                  "key": "id",
+                  "value": "{{cmc_ids}}"
+                },
+                {
+                  "key": "convert",
+                  "value": "USD"
+                }
               ]
             },
             "description": "Versión anterior del endpoint, para comparar formato de respuesta."
@@ -159,36 +262,90 @@
           "name": "Info (v2) - logos",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v2/cryptocurrency/info?id={{cmc_ids}}&aux=logo",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v2", "cryptocurrency", "info"],
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v2",
+                "cryptocurrency",
+                "info"
+              ],
               "query": [
-                { "key": "id", "value": "{{cmc_ids}}" },
-                { "key": "aux", "value": "logo" }
+                {
+                  "key": "id",
+                  "value": "{{cmc_ids}}"
+                },
+                {
+                  "key": "aux",
+                  "value": "logo"
+                }
               ]
             },
             "description": "Metadatos (logo). Se pide una sola vez al agregar una moneda y se guarda en BD."
           }
         },
         {
-          "name": "Quotes historical - verificación de plan",
+          "name": "Quotes historical (v3) - precarga 30 días",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{cmc_base_url}}/v2/cryptocurrency/quotes/historical?id=1&interval=1h&count=24",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v2", "cryptocurrency", "quotes", "historical"],
+              "raw": "{{cmc_base_url}}/v3/cryptocurrency/quotes/historical?id=1&interval=1h&count=720&convert=USD",
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v3",
+                "cryptocurrency",
+                "quotes",
+                "historical"
+              ],
               "query": [
-                { "key": "id", "value": "1" },
-                { "key": "interval", "value": "1h" },
-                { "key": "count", "value": "24" }
+                {
+                  "key": "id",
+                  "value": "1"
+                },
+                {
+                  "key": "interval",
+                  "value": "1h"
+                },
+                {
+                  "key": "count",
+                  "value": "720"
+                },
+                {
+                  "key": "convert",
+                  "value": "USD"
+                }
               ]
             },
-            "description": "Se usa solo para verificar si el plan incluye históricos. El sistema NO depende de este endpoint: construye su propio historial con snapshots."
-          }
+            "description": "Disponible en el plan Basic (verificado el 15/12/2026, 8 créditos por 720 puntos). Se usa solo para precargar 30 días de historial horario al agregar una moneda; los puntos se guardan en la tabla price_snapshots y la gráfica siempre lee de la BD propia."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Créditos consumidos', () => console.log('credit_count:', pm.response.json().status.credit_count));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Error - clave inválida (401)",
@@ -199,7 +356,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
-                  "pm.test('error_code 1001', () => pm.expect(String(pm.response.json().status.error_code)).to.eql('1001'));"
+                  "pm.test('error_code 1001', () => pm.expect(Number(pm.response.json().status.error_code)).to.eql(1001));"
                 ]
               }
             }
@@ -208,19 +365,84 @@
             "auth": {
               "type": "apikey",
               "apikey": [
-                { "key": "key", "value": "X-CMC_PRO_API_KEY", "type": "string" },
-                { "key": "value", "value": "clave-invalida-de-prueba", "type": "string" },
-                { "key": "in", "value": "header", "type": "string" }
+                {
+                  "key": "key",
+                  "value": "X-CMC_PRO_API_KEY",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "clave-invalida-de-prueba",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
               ]
             },
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{cmc_base_url}}/v1/key/info",
-              "host": ["{{cmc_base_url}}"],
-              "path": ["v1", "key", "info"]
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v1",
+                "key",
+                "info"
+              ]
             },
             "description": "Demuestra el formato de error de CMC que el backend traduce a un mensaje claro (F7)."
+          }
+        },
+        {
+          "name": "Error - id inexistente (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{cmc_base_url}}/v3/cryptocurrency/quotes/latest?id=999999999",
+              "host": [
+                "{{cmc_base_url}}"
+              ],
+              "path": [
+                "v3",
+                "cryptocurrency",
+                "quotes",
+                "latest"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "999999999"
+                }
+              ]
+            },
+            "description": "Sin skip_invalid, CMC responde 400 \"No data found for 'id'\"."
           }
         }
       ]
@@ -228,18 +450,36 @@
     {
       "name": "API CryptoInvestment",
       "description": "Endpoints propios del backend Laravel que consume la SPA. No requieren la clave de CMC.",
-      "auth": { "type": "noauth" },
+      "auth": {
+        "type": "noauth"
+      },
       "item": [
         {
           "name": "Buscar monedas",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/coins/search?q=btc",
-              "host": ["{{app_url}}"],
-              "path": ["api", "coins", "search"],
-              "query": [{ "key": "q", "value": "btc" }]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "coins",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "btc"
+                }
+              ]
             }
           }
         },
@@ -247,11 +487,21 @@
           "name": "Listar watchlist",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/watchlist",
-              "host": ["{{app_url}}"],
-              "path": ["api", "watchlist"]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "watchlist"
+              ]
             }
           }
         },
@@ -260,14 +510,28 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"cmc_id\": 1\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cmc_id\": 1\n}"
+            },
             "url": {
               "raw": "{{app_url}}/api/watchlist",
-              "host": ["{{app_url}}"],
-              "path": ["api", "watchlist"]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "watchlist"
+              ]
             }
           }
         },
@@ -275,11 +539,22 @@
           "name": "Quitar de watchlist",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/watchlist/1",
-              "host": ["{{app_url}}"],
-              "path": ["api", "watchlist", "1"]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "watchlist",
+                "1"
+              ]
             }
           }
         },
@@ -287,11 +562,21 @@
           "name": "Cotizaciones actuales",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/quotes",
-              "host": ["{{app_url}}"],
-              "path": ["api", "quotes"]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "quotes"
+              ]
             }
           }
         },
@@ -299,12 +584,29 @@
           "name": "Historial - rango rápido",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/coins/1/history?range=24h",
-              "host": ["{{app_url}}"],
-              "path": ["api", "coins", "1", "history"],
-              "query": [{ "key": "range", "value": "24h" }]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "coins",
+                "1",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "24h"
+                }
+              ]
             }
           }
         },
@@ -312,14 +614,32 @@
           "name": "Historial - desde / hasta",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/coins/1/history?from=2026-12-01&to=2026-12-15",
-              "host": ["{{app_url}}"],
-              "path": ["api", "coins", "1", "history"],
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "coins",
+                "1",
+                "history"
+              ],
               "query": [
-                { "key": "from", "value": "2026-12-01" },
-                { "key": "to", "value": "2026-12-15" }
+                {
+                  "key": "from",
+                  "value": "2026-12-01"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-15"
+                }
               ]
             }
           }
@@ -328,11 +648,21 @@
           "name": "Estado del sistema",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": {
               "raw": "{{app_url}}/api/status",
-              "host": ["{{app_url}}"],
-              "path": ["api", "status"]
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "status"
+              ]
             }
           }
         }
