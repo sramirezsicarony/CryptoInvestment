@@ -1,9 +1,37 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Botones de rango rápido: estado activo accesible (aria-pressed). */
+.range-btn {
+    @apply bg-white font-medium text-slate-700 hover:bg-slate-100 focus:z-10 focus:outline-none focus:ring-2 focus:ring-indigo-200;
+}
+
+.range-btn[aria-pressed='true'] {
+    @apply bg-indigo-700 text-white hover:bg-indigo-700;
+}
+
+/* Destello breve cuando un valor cambia en una actualización (RF-06). */
+@keyframes value-flash-up {
+    from { background-color: rgb(209 250 229); }
+    to { background-color: transparent; }
+}
+
+@keyframes value-flash-down {
+    from { background-color: rgb(254 226 226); }
+    to { background-color: transparent; }
+}
+
+.flash-up { animation: value-flash-up 1.2s ease-out; }
+.flash-down { animation: value-flash-down 1.2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+    .flash-up, .flash-down { animation: none; }
 }
