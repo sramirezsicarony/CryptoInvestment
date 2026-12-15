@@ -17,7 +17,7 @@ Mensaje clave del enunciado: **"simple, bien pensada, funcional y bien explicada
 
 | Tema | Decisión | Justificación |
 |---|---|---|
-| Backend | **Laravel 13** (PHP 8.3+) | Trae de fábrica lo que el reto pide: Scheduler, cliente HTTP con `timeout()`/`retry()`, Cache, migraciones/seeders, Form Requests, `Http::fake()` para tests. CodeIgniter obligaría a construir scheduler y caché a mano. |
+| Backend | **Laravel 13** (PHP 8.4+) | Trae de fábrica lo que el reto pide: Scheduler, cliente HTTP con `timeout()`/`retry()`, Cache, migraciones/seeders, Form Requests, `Http::fake()` para tests. CodeIgniter obligaría a construir scheduler y caché a mano. |
 | Frontend | Una vista Blade + **JS vanilla (fetch)** + **Chart.js** + Tailwind (Vite) | Cumple "librerías ligeras" y "una sola página"; sin framework SPA que añada complejidad. |
 | BD | **MySQL** (XAMPP en local) | Ya está instalado; DECIMAL para precios, índices compuestos para rangos. |
 | Datos en tiempo real | El navegador **nunca** llama a CMC. Hace polling a endpoints propios que leen de BD/caché. | Protege la key y desacopla la frecuencia de la UI del consumo de créditos. |
