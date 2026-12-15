@@ -20,6 +20,7 @@ Datos de [CoinMarketCap](https://coinmarketcap.com/api/) (plan gratuito Basic). 
 - [Colección de Postman](#colección-de-postman)
 - [Evidencias](#evidencias)
 - [Documentación](#documentación)
+- [Despliegue](#despliegue)
 - [Flujo de trabajo con Git](#flujo-de-trabajo-con-git)
 - [Seguridad de la clave de API](#seguridad-de-la-clave-de-api)
 - [Limitaciones conocidas](#limitaciones-conocidas)
@@ -240,6 +241,49 @@ Capturas de la aplicación funcionando con datos reales, en [`docs/evidencias/`]
 | [docs/API_COINMARKETCAP.md](docs/API_COINMARKETCAP.md) | Investigación del plan Basic: límites, endpoints, consumo de créditos, errores y pruebas reales |
 | [docs/PLAN.md](docs/PLAN.md) | Plan de trabajo de 12 horas |
 | [docs/entrega/](docs/entrega) | Documentación técnica de entrega en Word |
+
+## Despliegue
+
+**La aplicación no se desplegó en esta entrega.** El enunciado marca el despliegue como opcional, y se decidió no hacerlo por dos motivos:
+
+1. **No hay presupuesto para el hosting.** La aplicación necesita, a la vez:
+   - PHP 8.3 o superior;
+   - una base de datos MySQL persistente;
+   - un proceso programado cada minuto (`schedule:run`). Sin él no se guardan los snapshots y la gráfica deja de crecer.
+
+   Un servicio que ofrezca las tres cosas de forma estable es de pago. Las opciones gratuitas o de prueba suelen tener alguna limitación: no permiten cron, suspenden el servicio por inactividad (lo que detiene el scheduler), limitan la base de datos o piden una tarjeta de crédito.
+2. **Cuidar los créditos de la API.** Hay una sola clave del plan gratuito, con 15.000 créditos al mes. Los snapshots cada 5 minutos consumen unos 8.640 créditos al mes por entorno. Si el entorno local y uno desplegado tomaran snapshots con la misma clave, el consumo llegaría a unos 17.280 créditos al mes, el 115 % del plan. CoinMarketCap cortaría el servicio con el error de límite mensual hasta el mes siguiente. Desplegar exige una segunda clave o apagar el entorno local.
+
+Para compensar, la [instalación](#instalación) está verificada desde cero y toma unos 10 minutos. Las [evidencias](#evidencias) y el video muestran la aplicación funcionando con datos reales.
+
+### Guía para desplegar cuando haya presupuesto
+
+La aplicación está lista para producción; desplegarla toma unas 1 a 1,5 horas:
+
+1. Un servidor con PHP 8.3+ (extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`), Composer, MySQL 8 o MariaDB 10.6+, y Node 20+ solo para compilar.
+2. Instalar las dependencias y compilar el frontend:
+
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   npm ci && npm run build
+   ```
+
+3. Definir las variables de entorno en el panel del hosting, nunca en el repositorio:
+   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`
+   - `APP_KEY` (se genera con `php artisan key:generate --show`)
+   - `DB_*`
+   - `COINMARKETCAP_API_KEY`: idealmente una clave propia de ese entorno.
+4. Preparar la base de datos y los datos iniciales, y optimizar:
+
+   ```bash
+   php artisan migrate --force --seed
+   php artisan cmc:sync-coins
+   php artisan cmc:backfill
+   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+
+5. Programar el cron: `* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1`.
+6. Servir con HTTPS, con la raíz del sitio apuntando a `public/`.
 
 ## Flujo de trabajo con Git
 
