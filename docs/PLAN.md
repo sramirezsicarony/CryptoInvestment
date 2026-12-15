@@ -44,8 +44,8 @@ Valores verificados en la documentación actual (15/12/2026) del plan Basic: **1
 
 - Presupuesto: 15 000 / 30 días ≈ **500 créditos/día**.
 - Snapshot cada 5 min con ≤ 250 monedas = 12 × 24 = **288 créditos/día ≈ 8 640/mes**.
-- Map diario: 0 créditos. Cotización + logo al agregar una moneda ≈ 2 créditos por alta (~200/mes).
-- Total ≈ **8 840/mes → 59 % del cupo, 41 % de margen**.
+- Map diario: 0 créditos. Al agregar una moneda: cotización + logo + precarga de 30 días horarios ≈ 10 créditos por alta (~1 000/mes).
+- Total ≈ **9 640/mes → 64 % del cupo, 36 % de margen**.
 - Cada 1 min serían 43 200/mes (inviable); cada 3 min, 14 400 (96 %, sin margen). **5 min es el mínimo con margen holgado**. Configurable con `COINMARKETCAP_SNAPSHOT_MINUTES`.
 - El polling del navegador (por defecto 60 s, configurable 15 s–5 min desde la UI) **consume 0 créditos**: lee la BD/caché. Así se cumple "tiempo real" sin quemar el plan.
 
@@ -162,7 +162,7 @@ routes/console.php → Schedule::command('cmc:snapshot')->everyFiveMinutes()->wi
 | 11:00–11:40 | **Evidencias**: capturas 360/768/1366, video ≤ 5 min (actualización, alta/baja desde 2 navegadores, rango, simulación de error con key inválida), README final | `docs/readme-evidence` |
 | 11:40–12:00 | Release: PR develop→main, tag v1.0.0, revisión final de la checklist, guion de sustentación | `main` |
 
-**Truco clave para la demo del historial:** el historial necesita tiempo para acumularse. Arrancar `php artisan schedule:work` **lo antes posible (hora ~5:30)** con 5–8 monedas para tener ~6 h de datos reales al grabar el video. Además, un seeder **opcional y claramente marcado como demo** (`DemoHistorySeeder`) que genera 30 días sintéticos solo para probar la gráfica en local — documentado como tal, nunca mezclado con datos reales en producción.
+**Historial desde el primer momento:** al agregar una moneda se precargan 30 días de datos horarios reales con `quotes/historical` (verificado en el plan Basic, 8 créditos). Los snapshots cada 5 min se suman encima. Igual conviene arrancar `php artisan schedule:work` temprano (hora ~5:30) para tener horas de snapshots finos al grabar el video. No se usan datos sintéticos.
 
 **Recortes si se atrasa** (en este orden): despliegue → logos de monedas → panel de status/créditos → muestreo del historial → tests de feature (dejar al menos los del servicio CMC).
 
