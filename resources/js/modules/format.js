@@ -121,7 +121,52 @@ export function formatDateTime(value) {
  * @param {number} spanMs
  */
 export function formatAxisLabel(timestamp, spanMs) {
-    return (spanMs <= 2 * 86_400_000 ? axisFormats.hours : axisFormats.days).format(new Date(timestamp));
+    return (spanMs <= HOURS_AXIS_MAX_SPAN_MS ? axisFormats.hours : axisFormats.days).format(new Date(timestamp));
+}
+
+const HOURS_AXIS_MAX_SPAN_MS = 2 * 86_400_000;
+
+const groupFormats = {
+    day: new Intl.DateTimeFormat(LOCALE, { timeZone: displayTimezone, day: 'numeric', month: 'short', year: 'numeric' }),
+    year: new Intl.DateTimeFormat(LOCALE, { timeZone: displayTimezone, year: 'numeric' }),
+};
+
+/** Versiones más cortas de la etiqueta de un día, para tramos angostos: "14 de dic" y "14/12". */
+const shortDayFormats = [
+    new Intl.DateTimeFormat(LOCALE, { timeZone: displayTimezone, day: 'numeric', month: 'short' }),
+    new Intl.DateTimeFormat(LOCALE, { timeZone: displayTimezone, day: 'numeric', month: 'numeric' }),
+];
+
+/**
+ * Agrupación de la segunda fila del eje X: si la primera fila muestra horas, se agrupa por día;
+ * si muestra días, por año. Siempre en la zona de visualización.
+ * @param {number} spanMs
+ * @returns {'day'|'year'}
+ */
+export function axisGroupUnit(spanMs) {
+    return spanMs <= HOURS_AXIS_MAX_SPAN_MS ? 'day' : 'year';
+}
+
+/**
+ * Etiqueta del grupo ("2026" o "14 de dic de 2026"); también sirve como clave para comparar.
+ * @param {number} timestamp
+ * @param {'day'|'year'} unit
+ */
+export function formatAxisGroup(timestamp, unit) {
+    return groupFormats[unit].format(new Date(timestamp));
+}
+
+/**
+ * Etiquetas del grupo de la más completa a la más corta; se usa la primera que quepa en su tramo.
+ * @param {number} timestamp
+ * @param {'day'|'year'} unit
+ * @returns {string[]}
+ */
+export function axisGroupLabelVariants(timestamp, unit) {
+    const date = new Date(timestamp);
+    const full = groupFormats[unit].format(date);
+
+    return unit === 'day' ? [full, ...shortDayFormats.map((format) => format.format(date))] : [full];
 }
 
 /**
