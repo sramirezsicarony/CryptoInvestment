@@ -18,6 +18,37 @@ const COLORS = {
     down: { line: '#b91c1c', fill: 'rgba(185, 28, 28, 0.08)' },
 };
 
+const MIN_AXIS_SPAN_MS = 3_600_000;
+
+/**
+ * Rango visible del eje X. Si los datos guardados cubren solo una parte del periodo pedido (por
+ * ejemplo, un año cuando el historial empieza hace 30 días), el eje se ajusta a los datos para
+ * que la línea no quede comprimida en un extremo; `startsLate` indica que hay que avisarlo.
+ * @param {Array<{x: number, y: number}>} points
+ * @param {{min: number, max: number}} requested
+ * @returns {{min: number, max: number, startsLate: boolean}}
+ */
+function visibleRange(points, requested) {
+    if (points.length === 0) {
+        return { ...requested, startsLate: false };
+    }
+
+    const tolerance = Math.max(MIN_AXIS_SPAN_MS, (requested.max - requested.min) * 0.02);
+    const first = points[0].x;
+    const last = points.at(-1).x;
+    const startsLate = first - requested.min > tolerance;
+    const endsEarly = requested.max - last > tolerance;
+
+    let min = startsLate ? first : requested.min;
+    const max = endsEarly ? last : requested.max;
+
+    if (max - min < MIN_AXIS_SPAN_MS) {
+        min = max - MIN_AXIS_SPAN_MS;
+    }
+
+    return { min, max, startsLate };
+}
+
 export function initHistoryChart() {
     const els = {
         coin: document.getElementById('history-coin'),
@@ -114,13 +145,15 @@ export function initHistoryChart() {
             const { data, meta } = await api.history(state.cmcId, state.period, controller.signal);
             const points = data.map((point) => ({ x: Date.parse(point.t), y: point.price }));
 
-            spanMs = Date.parse(meta.to) - Date.parse(meta.from);
+            const requested = { min: Date.parse(meta.from), max: Date.parse(meta.to) };
+            const axis = visibleRange(points, requested);
+            spanMs = axis.max - axis.min;
             const rising = points.length < 2 || points.at(-1).y >= points[0].y;
             const palette = rising ? COLORS.up : COLORS.down;
 
             Object.assign(chart.data.datasets[0], { data: points, borderColor: palette.line, backgroundColor: palette.fill, label: meta.coin.symbol });
-            chart.options.scales.x.min = Date.parse(meta.from);
-            chart.options.scales.x.max = Date.parse(meta.to);
+            chart.options.scales.x.min = axis.min;
+            chart.options.scales.x.max = axis.max;
             chart.update();
 
             els.subtitle.textContent = `${meta.coin.name} (${meta.coin.symbol}) · datos almacenados por el sistema.`;
@@ -137,7 +170,10 @@ export function initHistoryChart() {
             els.meta.innerHTML = `${escapeHtml(meta.points)} puntos${meta.sampled ? ` (muestreo de ${escapeHtml(meta.total_points)})` : ''}`
                 + ` · ${escapeHtml(formatDateTime(meta.from))} – ${escapeHtml(formatDateTime(meta.to))}`
                 + ` · variación en el rango: <span class="${rising ? 'text-emerald-700' : 'text-red-700'} font-medium">${rising ? '▲' : '▼'} ${change.toFixed(2)} %</span>`
-                + ` · hora de ${escapeHtml(displayTimezone)}`;
+                + ` · hora de ${escapeHtml(displayTimezone)}`
+                + (axis.startsLate
+                    ? `<span class="mt-1 block text-amber-800">Hay datos guardados desde el ${escapeHtml(formatDateTime(points[0].x))}: el historial se guarda desde que la moneda se agrega (con 30 días precargados), así que la gráfica empieza ahí.</span>`
+                    : '');
         } catch (error) {
             if (error.name === 'AbortError') {
                 return;
