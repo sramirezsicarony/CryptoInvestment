@@ -147,35 +147,6 @@ class CoinMarketCapClient
     }
 
     /**
-     * URL del logo de varias monedas (1 crédito por cada 250).
-     *
-     * @param  list<int>  $cmcIds
-     * @return array<int, string> Indexado por cmc_id.
-     */
-    public function logos(array $cmcIds): array
-    {
-        if ($cmcIds === []) {
-            return [];
-        }
-
-        $data = $this->get('/v2/cryptocurrency/info', [
-            'id' => implode(',', array_unique($cmcIds)),
-            'aux' => 'logo',
-            'skip_invalid' => 'true',
-        ])['data'] ?? [];
-
-        $logos = [];
-
-        foreach ($data as $cmcId => $info) {
-            if (! empty($info['logo'])) {
-                $logos[(int) $cmcId] = (string) $info['logo'];
-            }
-        }
-
-        return $logos;
-    }
-
-    /**
      * Límites del plan y uso de créditos (0 créditos).
      *
      * @return array{plan: array<string, mixed>, usage: array<string, mixed>}

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Cryptocurrency;
+use App\Services\CoinCatalogService;
 use Illuminate\Database\Seeder;
 
 /**
@@ -35,7 +36,7 @@ class CryptocurrencySeeder extends Seeder
             Cryptocurrency::query()->updateOrCreate(
                 ['cmc_id' => $coin['cmc_id']],
                 $coin + [
-                    'logo_url' => "https://s2.coinmarketcap.com/static/img/coins/64x64/{$coin['cmc_id']}.png",
+                    'logo_url' => CoinCatalogService::logoUrl($coin['cmc_id']),
                     'is_active' => true,
                 ],
             );

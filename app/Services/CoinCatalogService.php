@@ -35,6 +35,7 @@ class CoinCatalogService
                 'symbol' => mb_substr($coin->symbol, 0, 30),
                 'slug' => mb_substr($coin->slug, 0, 150),
                 'cmc_rank' => $coin->rank,
+                'logo_url' => self::logoUrl($coin->cmcId),
                 'is_active' => $coin->isActive,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -43,31 +44,20 @@ class CoinCatalogService
             ->each(fn ($chunk) => Cryptocurrency::query()->upsert(
                 $chunk->values()->all(),
                 uniqueBy: ['cmc_id'],
-                update: ['name', 'symbol', 'slug', 'cmc_rank', 'is_active', 'updated_at'],
+                update: ['name', 'symbol', 'slug', 'cmc_rank', 'logo_url', 'is_active', 'updated_at'],
             ));
 
         return count($coins);
     }
 
     /**
-     * Guarda el logo de las monedas que aún no lo tienen (1 crédito por cada 250).
+     * URL del logo de 64 px que publica CoinMarketCap para un id.
      *
-     * @param  iterable<Cryptocurrency>  $cryptocurrencies
+     * Es la misma URL que devuelve /v2/cryptocurrency/info (verificado), así se evita
+     * gastar 1 crédito y una llamada por moneda. La interfaz muestra las iniciales si falla.
      */
-    public function fillMissingLogos(iterable $cryptocurrencies): void
+    public static function logoUrl(int $cmcId): string
     {
-        $missing = collect($cryptocurrencies)->filter(fn (Cryptocurrency $coin): bool => blank($coin->logo_url));
-
-        if ($missing->isEmpty()) {
-            return;
-        }
-
-        $logos = $this->client->logos($missing->pluck('cmc_id')->all());
-
-        $missing->each(function (Cryptocurrency $coin) use ($logos): void {
-            if (isset($logos[$coin->cmc_id])) {
-                $coin->update(['logo_url' => $logos[$coin->cmc_id]]);
-            }
-        });
+        return "https://s2.coinmarketcap.com/static/img/coins/64x64/{$cmcId}.png";
     }
 }
