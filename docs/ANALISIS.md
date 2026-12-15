@@ -40,7 +40,7 @@ Prioridad: **M** = obligatorio (mínimo del enunciado), **D** = deseable (mejora
 | **RF-06** | Indicar visualmente alzas y bajas. | F3 | M | 1. Las variaciones positivas se muestran en verde con ▲ y las negativas en rojo con ▼. 2. Si el valor cambia en una actualización, la celda destaca un instante. |
 | **RF-07** | Actualizar los datos automáticamente a un intervalo configurable, sin recargar la página, mostrando la hora de la última actualización. | F4 | M | 1. Hay un selector de intervalo (15 s, 30 s, 60 s, 5 min) y el elegido se recuerda en el navegador. 2. Se muestra "Última actualización: hh:mm:ss". 3. La actualización se pausa con la pestaña oculta y se reanuda al volver. |
 | **RF-08** | Guardar periódicamente instantáneas (snapshots) de las cotizaciones de la lista. | Persistencia | M | 1. Una tarea programada guarda una fila por moneda cada 5 min (configurable). 2. Si CMC no actualizó el dato, no se duplica. 3. Un fallo de la API no detiene la tarea siguiente. |
-| **RF-09** | Precargar 30 días de historial al agregar una moneda. | F5, S-07 | D | 1. Tras agregar una moneda, la gráfica de 30 d muestra datos. 2. Si la precarga falla, la moneda se agrega igual y se avisa. |
+| **RF-09** | Precargar 30 días de historial al agregar una moneda. | F5, S-07 | D | 1. Tras agregar una moneda, la gráfica de 30 d muestra datos. 2. Si la precarga falla, la moneda se agrega igual y se avisa. 3. La precarga va en una petición aparte para que agregar responda en menos de 3 s (RF-02). |
 | **RF-10** | Gráfica (Chart.js) del historial de precios por moneda, con rangos rápidos de 24 h, 7 d y 30 d. | F5 | M | 1. Al elegir una moneda y un rango, la gráfica se dibuja con datos de nuestra base de datos. 2. El eje de tiempo se muestra en la zona horaria de visualización. |
 | **RF-11** | Filtrar la gráfica por rango de fechas (desde y hasta). | F5 | M | 1. Con "desde" posterior a "hasta" se muestra un error de validación. 2. Un rango sin datos muestra "No hay datos para el rango seleccionado". |
 | **RF-12** | Mostrar mensajes de error claros. | F7 | M | 1. API caída: "El proveedor de datos no responde. Mostrando datos de hh:mm". 2. Límite excedido: "Se alcanzó el límite de consultas a CoinMarketCap". 3. Rango sin datos: mensaje en la gráfica. 4. La aplicación nunca queda en blanco ni muestra errores técnicos al usuario. |
@@ -207,7 +207,8 @@ erDiagram
 | GET | `/` | La SPA | No |
 | GET | `/api/coins/search?q=` | Búsqueda en el catálogo local | No |
 | GET | `/api/watchlist` | Lista con el último snapshot de cada moneda | No |
-| POST | `/api/watchlist` | Agregar moneda (`cmc_id`) | Sí: cotización, logo y precarga (una vez) |
+| POST | `/api/watchlist` | Agregar moneda (`cmc_id`) y devolver su cotización | Sí: `quotes/latest` (1 crédito) |
+| POST | `/api/watchlist/{id}/history` | Precargar 30 días de historial (lo llama la SPA tras agregar) | Sí, solo la primera vez: `quotes/historical` (8 créditos) |
 | DELETE | `/api/watchlist/{id}` | Quitar moneda | No |
 | GET | `/api/quotes` | Últimos datos, `last_updated` e indicador de datos desactualizados | No |
 | GET | `/api/coins/{id}/history?range=` o `?from=&to=` | Serie histórica | No |
@@ -229,6 +230,8 @@ Formato de error uniforme: `{ "error": { "code": "RATE_LIMIT", "message": "…" 
 | DT-08 | **Precarga de 30 días** al agregar | Datos sintéticos, esperar días de snapshots | Da datos reales desde el primer uso por 8 créditos. El historial sigue viviendo en la base de datos propia. |
 | DT-09 | **Caché `database`** | Redis, file | No requiere infraestructura extra y funciona igual en cualquier hosting. Se cambia con `CACHE_STORE`. |
 | DT-10 | **UTC en la base de datos y zona horaria local en la interfaz** | Guardar en hora de Bogotá | Es el estándar para datos de series de tiempo y evita ambigüedades si el servidor cambia de zona. |
+| DT-12 | **Logo construido con el id de CMC** | Llamar a `/v2/cryptocurrency/info` en cada alta | La URL que devuelve `info` sigue el patrón `s2.coinmarketcap.com/static/img/coins/64x64/{id}.png` (verificado). Construirla ahorra 1 crédito y 1–2 s por alta. Si la imagen falla, la interfaz muestra las iniciales. |
+| DT-13 | **Precarga en un endpoint aparte** | Hacerla dentro del alta, o con `defer()` o una cola | Medido: el alta con precarga tardaba 9–15 s por la latencia hacia CMC. `defer()` no libera la conexión con `php artisan serve`, y una cola exige otro proceso. Con un endpoint aparte, el alta responde en ~1 s y la SPA lanza la precarga sin bloquear la interfaz. |
 | DT-11 | **Sin autenticación** (S-01) | Laravel Breeze / Sanctum | Es lo más simple que cumple el reto. El modelo de datos ya deja preparada la evolución a varios usuarios. |
 
 ## 8. Matriz de trazabilidad

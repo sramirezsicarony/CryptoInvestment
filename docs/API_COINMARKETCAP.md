@@ -24,7 +24,7 @@
 |---|---|---|---|
 | `GET /v1/cryptocurrency/map` | Catálogo de monedas (id, nombre, símbolo, slug, rank) para la búsqueda local (F1) | **0 créditos** | 1 vez al día (`cmc:sync-coins`) |
 | `GET /v3/cryptocurrency/quotes/latest?id=…` | Precio, % 1h/24h/7d, volumen 24h, market cap y `last_updated` de **todas** las monedas seguidas en una sola llamada (F3, F5) | 1 crédito por cada 250 monedas | Cada 5 min (`cmc:snapshot`) + 1 llamada al agregar una moneda |
-| `GET /v2/cryptocurrency/info?id=…&aux=logo` | Logo de la moneda (mejora visual) | 1 crédito por cada 250 monedas | Una vez por moneda, al agregarla |
+| ~~`GET /v2/cryptocurrency/info?id=…&aux=logo`~~ | Solo se usó para verificar que el logo sigue el patrón `…/static/img/coins/64x64/{id}.png`. El sistema construye esa URL y **no llama a este endpoint** | 0 en operación | — |
 | `GET /v3/cryptocurrency/quotes/historical?id=…&interval=1h` | Precarga de 30 días de historial horario al agregar una moneda | **8 créditos** por moneda (720 puntos) ✅ | Una vez por moneda, al agregarla |
 | `GET /v1/key/info` | Panel de estado: créditos usados y restantes | **0 créditos** (cuenta para el límite/min) | Cacheado 10 min |
 
@@ -47,11 +47,11 @@ Presupuesto: 15 000 créditos/mes ≈ **500 créditos/día**.
 | 10 min | 144 | 4 320 | 29 % | ✅ pero historial menos fino |
 
 Consumo adicional estimado al mes:
-- Altas de monedas (1 cotización + 1 info + 8 de precarga histórica): ~10 créditos × 100 altas = 1 000.
+- Altas de monedas (1 cotización + 8 de precarga histórica): ~9 créditos × 100 altas = 900.
 - Catálogo diario (`map`): 0.
 - Estado (`key/info`): 0.
 
-**Total ≈ 9 640 créditos/mes, el 64 % del plan.** Queda un margen del 36 % para reintentos, pruebas y crecimiento.
+**Total ≈ 9 540 créditos/mes, el 64 % del plan.** Queda un margen del 36 % para reintentos, pruebas y crecimiento.
 
 **Justificación de los 5 minutos:**
 1. Es el intervalo más corto que deja un margen holgado. Con 3 min se usaría el 96 % y cualquier reintento agotaría el plan.

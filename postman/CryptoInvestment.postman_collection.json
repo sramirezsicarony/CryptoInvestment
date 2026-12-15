@@ -289,7 +289,7 @@
                 }
               ]
             },
-            "description": "Metadatos (logo). Se pide una sola vez al agregar una moneda y se guarda en BD."
+            "description": "Metadatos (logo). Se usó para verificar que el logo sigue el patrón https://s2.coinmarketcap.com/static/img/coins/64x64/{id}.png; el sistema construye esa URL sin llamar a este endpoint (0 créditos)."
           }
         },
         {
@@ -533,6 +533,31 @@
                 "watchlist"
               ]
             }
+          }
+        },
+        {
+          "name": "Precargar historial (30 días)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{app_url}}/api/watchlist/1/history",
+              "host": [
+                "{{app_url}}"
+              ],
+              "path": [
+                "api",
+                "watchlist",
+                "1",
+                "history"
+              ]
+            },
+            "description": "Precarga 30 días de historial horario desde CoinMarketCap (~8 créditos, solo la primera vez). La SPA lo llama justo después de agregar una moneda."
           }
         },
         {
