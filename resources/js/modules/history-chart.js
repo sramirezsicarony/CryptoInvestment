@@ -17,6 +17,27 @@ const COLORS = {
     down: { line: '#b91c1c', fill: 'rgba(185, 28, 28, 0.08)' },
 };
 
+/** Ancho aproximado que necesita cada etiqueta del eje X ("24 de nov", "09:00 p. m.") más su separación. */
+const PIXELS_PER_TIME_TICK = 90;
+
+/**
+ * Reparte las fechas del eje X de forma uniforme entre el inicio y el fin del rango, con tantas
+ * como quepan en el ancho de la gráfica (de 3 a 7). Así no se superponen en el celular.
+ * @param {import('chart.js').Scale} scale
+ */
+function spreadTimeTicks(scale) {
+    const { min, max, width } = scale;
+
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max <= min) {
+        return;
+    }
+
+    const count = Math.min(7, Math.max(3, Math.floor(width / PIXELS_PER_TIME_TICK)));
+    const step = (max - min) / (count - 1);
+
+    scale.ticks = Array.from({ length: count }, (_, index) => ({ value: min + step * index }));
+}
+
 export function initHistoryChart() {
     const els = {
         coin: document.getElementById('history-coin'),
@@ -53,7 +74,8 @@ export function initHistoryChart() {
                 x: {
                     type: 'linear',
                     grid: { display: false },
-                    ticks: { maxTicksLimit: 7, maxRotation: 0, callback: (value) => formatAxisLabel(value, spanMs) },
+                    ticks: { autoSkip: false, maxRotation: 0, callback: (value) => formatAxisLabel(value, spanMs) },
+                    afterBuildTicks: spreadTimeTicks,
                 },
                 y: {
                     grid: { color: '#f1f5f9' },
