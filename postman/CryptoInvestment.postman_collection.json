@@ -1,0 +1,342 @@
+{
+  "info": {
+    "_postman_id": "6f1c2a8e-3b7d-4a51-9c2e-5d8b0f4e7a12",
+    "name": "CryptoInvestment",
+    "description": "Colección de la prueba técnica CryptoInvestment.\n\n- **CoinMarketCap**: endpoints de la API externa usados por el backend. La clave se toma de la variable de entorno `cmc_api_key` (nunca se guarda en la colección).\n- **API CryptoInvestment**: endpoints propios que consume la SPA.\n\nImportar junto con `CryptoInvestment.postman_environment.json` y llenar `cmc_api_key` localmente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "CoinMarketCap",
+      "description": "Llamadas directas a la API de CoinMarketCap (plan Basic). Autenticación por header `X-CMC_PRO_API_KEY`.",
+      "auth": {
+        "type": "apikey",
+        "apikey": [
+          { "key": "key", "value": "X-CMC_PRO_API_KEY", "type": "string" },
+          { "key": "value", "value": "{{cmc_api_key}}", "type": "string" },
+          { "key": "in", "value": "header", "type": "string" }
+        ]
+      },
+      "item": [
+        {
+          "name": "Key info (uso de créditos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Incluye plan y uso', () => {",
+                  "  pm.expect(json.data).to.have.property('plan');",
+                  "  pm.expect(json.data).to.have.property('usage');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v1/key/info",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v1", "key", "info"]
+            },
+            "description": "Devuelve límites del plan y consumo actual de créditos. **No consume créditos**, pero sí cuenta para el límite por minuto."
+          }
+        },
+        {
+          "name": "Map - catálogo de monedas activas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Devuelve monedas con id, name y symbol', () => {",
+                  "  pm.expect(json.data.length).to.be.above(0);",
+                  "  pm.expect(json.data[0]).to.include.keys('id', 'name', 'symbol', 'slug');",
+                  "});",
+                  "pm.test('Créditos consumidos', () => console.log('credit_count:', json.status.credit_count));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v1/cryptocurrency/map?listing_status=active&sort=cmc_rank&start=1&limit=5000",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v1", "cryptocurrency", "map"],
+              "query": [
+                { "key": "listing_status", "value": "active" },
+                { "key": "sort", "value": "cmc_rank" },
+                { "key": "start", "value": "1" },
+                { "key": "limit", "value": "5000" }
+              ]
+            },
+            "description": "Lista de monedas (id CMC, nombre, símbolo, slug, rank). El backend la sincroniza una vez al día en la tabla `cryptocurrencies` para que la búsqueda (F1) sea local e instantánea."
+          }
+        },
+        {
+          "name": "Map - por símbolo",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v1/cryptocurrency/map?symbol=BTC,ETH,SOL",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v1", "cryptocurrency", "map"],
+              "query": [{ "key": "symbol", "value": "BTC,ETH,SOL" }]
+            },
+            "description": "Útil para verificar el id de CMC de un símbolo concreto."
+          }
+        },
+        {
+          "name": "Quotes latest (v3) - cotizaciones de la lista",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Créditos consumidos', () => console.log('credit_count:', pm.response.json().status.credit_count));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v3/cryptocurrency/quotes/latest?id={{cmc_ids}}&convert=USD",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v3", "cryptocurrency", "quotes", "latest"],
+              "query": [
+                { "key": "id", "value": "{{cmc_ids}}" },
+                { "key": "convert", "value": "USD" }
+              ]
+            },
+            "description": "Precio, % de cambio 1h/24h/7d, volumen 24h, market cap y last_updated de todas las monedas seguidas en **una sola llamada** (1 crédito por cada 250 monedas)."
+          }
+        },
+        {
+          "name": "Quotes latest (v2) - alternativa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Créditos consumidos', () => console.log('credit_count:', pm.response.json().status.credit_count));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v2/cryptocurrency/quotes/latest?id={{cmc_ids}}&convert=USD",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v2", "cryptocurrency", "quotes", "latest"],
+              "query": [
+                { "key": "id", "value": "{{cmc_ids}}" },
+                { "key": "convert", "value": "USD" }
+              ]
+            },
+            "description": "Versión anterior del endpoint, para comparar formato de respuesta."
+          }
+        },
+        {
+          "name": "Info (v2) - logos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v2/cryptocurrency/info?id={{cmc_ids}}&aux=logo",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v2", "cryptocurrency", "info"],
+              "query": [
+                { "key": "id", "value": "{{cmc_ids}}" },
+                { "key": "aux", "value": "logo" }
+              ]
+            },
+            "description": "Metadatos (logo). Se pide una sola vez al agregar una moneda y se guarda en BD."
+          }
+        },
+        {
+          "name": "Quotes historical - verificación de plan",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v2/cryptocurrency/quotes/historical?id=1&interval=1h&count=24",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v2", "cryptocurrency", "quotes", "historical"],
+              "query": [
+                { "key": "id", "value": "1" },
+                { "key": "interval", "value": "1h" },
+                { "key": "count", "value": "24" }
+              ]
+            },
+            "description": "Se usa solo para verificar si el plan incluye históricos. El sistema NO depende de este endpoint: construye su propio historial con snapshots."
+          }
+        },
+        {
+          "name": "Error - clave inválida (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('error_code 1001', () => pm.expect(String(pm.response.json().status.error_code)).to.eql('1001'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                { "key": "key", "value": "X-CMC_PRO_API_KEY", "type": "string" },
+                { "key": "value", "value": "clave-invalida-de-prueba", "type": "string" },
+                { "key": "in", "value": "header", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{cmc_base_url}}/v1/key/info",
+              "host": ["{{cmc_base_url}}"],
+              "path": ["v1", "key", "info"]
+            },
+            "description": "Demuestra el formato de error de CMC que el backend traduce a un mensaje claro (F7)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "API CryptoInvestment",
+      "description": "Endpoints propios del backend Laravel que consume la SPA. No requieren la clave de CMC.",
+      "auth": { "type": "noauth" },
+      "item": [
+        {
+          "name": "Buscar monedas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/coins/search?q=btc",
+              "host": ["{{app_url}}"],
+              "path": ["api", "coins", "search"],
+              "query": [{ "key": "q", "value": "btc" }]
+            }
+          }
+        },
+        {
+          "name": "Listar watchlist",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/watchlist",
+              "host": ["{{app_url}}"],
+              "path": ["api", "watchlist"]
+            }
+          }
+        },
+        {
+          "name": "Agregar a watchlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"cmc_id\": 1\n}" },
+            "url": {
+              "raw": "{{app_url}}/api/watchlist",
+              "host": ["{{app_url}}"],
+              "path": ["api", "watchlist"]
+            }
+          }
+        },
+        {
+          "name": "Quitar de watchlist",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/watchlist/1",
+              "host": ["{{app_url}}"],
+              "path": ["api", "watchlist", "1"]
+            }
+          }
+        },
+        {
+          "name": "Cotizaciones actuales",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/quotes",
+              "host": ["{{app_url}}"],
+              "path": ["api", "quotes"]
+            }
+          }
+        },
+        {
+          "name": "Historial - rango rápido",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/coins/1/history?range=24h",
+              "host": ["{{app_url}}"],
+              "path": ["api", "coins", "1", "history"],
+              "query": [{ "key": "range", "value": "24h" }]
+            }
+          }
+        },
+        {
+          "name": "Historial - desde / hasta",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/coins/1/history?from=2026-12-01&to=2026-12-15",
+              "host": ["{{app_url}}"],
+              "path": ["api", "coins", "1", "history"],
+              "query": [
+                { "key": "from", "value": "2026-12-01" },
+                { "key": "to", "value": "2026-12-15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Estado del sistema",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{app_url}}/api/status",
+              "host": ["{{app_url}}"],
+              "path": ["api", "status"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
