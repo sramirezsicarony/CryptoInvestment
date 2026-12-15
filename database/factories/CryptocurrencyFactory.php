@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Cryptocurrency;
+use App\Services\CoinCatalogService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -24,7 +25,7 @@ class CryptocurrencyFactory extends Factory
             'symbol' => strtoupper(fake()->unique()->lexify('???')),
             'slug' => str($name)->slug()->toString(),
             'cmc_rank' => fake()->numberBetween(1, 5000),
-            'logo_url' => "https://s2.coinmarketcap.com/static/img/coins/64x64/{$cmcId}.png",
+            'logo_url' => CoinCatalogService::logoUrl($cmcId),
             'is_active' => true,
         ];
     }
