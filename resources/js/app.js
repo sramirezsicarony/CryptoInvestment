@@ -7,7 +7,7 @@
  */
 
 import { api } from './modules/api';
-import { onBoardAction, renderBoard } from './modules/board';
+import { onBoardAction, renderBoard, renderBoardUnavailable } from './modules/board';
 import { installLogoFallback } from './modules/coin-logo';
 import { formatDateTime, formatTime } from './modules/format';
 import { initHistoryChart } from './modules/history-chart';
@@ -55,24 +55,25 @@ function setStatus(key) {
  */
 function applyMeta(meta) {
     const provider = meta.provider;
-    const dataFrom = meta.last_quote_at ? `Se muestran los datos de ${formatDateTime(meta.last_quote_at)}.` : '';
+    // Las horas formateadas terminan en "p. m.", así que estas frases no agregan punto final.
+    const dataFrom = meta.last_quote_at ? `Se muestran los datos del ${formatDateTime(meta.last_quote_at)}` : '';
 
     if (provider.status === 'rate_limited') {
         setStatus('rate_limited');
         setBanner({
             type: 'warning',
             title: 'Se alcanzó el límite de consultas a CoinMarketCap',
-            detail: `${provider.cooldown_until ? `Las actualizaciones se reanudarán a las ${formatTime(provider.cooldown_until)}. ` : ''}${dataFrom}`,
+            detail: [provider.cooldown_until ? `Las actualizaciones se reanudarán a las ${formatTime(provider.cooldown_until)}` : '', dataFrom].filter(Boolean).join(' · '),
         });
     } else if (provider.status === 'degraded') {
         setStatus('degraded');
-        setBanner({ type: 'warning', title: 'El proveedor de datos no responde', detail: `${provider.message ?? ''} ${dataFrom}`.trim() });
+        setBanner({ type: 'warning', title: 'El proveedor de datos no responde', detail: [provider.message, dataFrom].filter(Boolean).join(' ') });
     } else if (meta.stale && items.length > 0) {
         setStatus('stale');
         setBanner({
             type: 'warning',
             title: 'Los datos pueden estar desactualizados',
-            detail: `No se ha guardado un snapshot reciente. ${dataFrom} Verifica que la tarea programada esté en ejecución.`,
+            detail: ['No se ha guardado un snapshot reciente.', dataFrom, '· Verifica que la tarea programada esté en ejecución.'].filter(Boolean).join(' '),
         });
     } else {
         setStatus('ok');
@@ -108,10 +109,14 @@ async function refresh() {
         }
 
         setStatus('offline');
-        setBanner({ type: 'error', title: 'No se pudieron actualizar los datos', detail: `${error.message} Se mantienen los últimos datos en pantalla.` });
+        setBanner({
+            type: 'error',
+            title: 'No se pudieron actualizar los datos',
+            detail: items.length > 0 ? `${error.message} Se mantienen los últimos datos en pantalla.` : error.message,
+        });
 
         if (items.length === 0) {
-            renderBoard([]);
+            renderBoardUnavailable('Se reintentará automáticamente; también puedes pulsar "Actualizar".');
         }
     } finally {
         schedule();
