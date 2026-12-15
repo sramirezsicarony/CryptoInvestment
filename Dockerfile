@@ -9,7 +9,11 @@ FROM node:22-alpine AS assets
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+
+# El lock se generó con npm 11; el npm 10 que trae la imagen lo rechaza por la dependencia opcional
+# @laravel/multiplex (no se usa en la app). Se usa la misma versión mayor para que `npm ci` lo acepte.
+RUN npm install -g npm@11.6.2 --no-audit --no-fund \
+    && npm ci --no-audit --no-fund
 
 COPY vite.config.js ./
 COPY resources ./resources

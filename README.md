@@ -44,7 +44,7 @@ Datos de [CoinMarketCap](https://coinmarketcap.com/api/) (plan gratuito Basic). 
 
 | Capa | Tecnología |
 |---|---|
-| Backend | PHP 8.3+ (probado con 8.5), **Laravel 13** |
+| Backend | PHP 8.4+ (probado con 8.4 en Docker y 8.5 en local), **Laravel 13** |
 | Base de datos | MySQL 8 / MariaDB 10.11 |
 | Frontend | Blade + JavaScript (módulos ES, `fetch`), **Chart.js 4**, Tailwind CSS 4, Vite |
 | Pruebas | PHPUnit (67 pruebas) con `Http::fake()`: ninguna prueba gasta créditos |
@@ -115,9 +115,9 @@ docker compose down -v                             # detener y borrar los datos
 
 _Para la instalación manual, sin Docker._
 
-- PHP 8.3 o superior con las extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl` y `fileinfo`
+- PHP 8.4.1 o superior con las extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl` y `fileinfo`
 - Composer 2
-- Node.js 20 o superior y npm
+- Node.js 20 o superior y npm (el `package-lock.json` es de npm 11: `npm ci` necesita npm 11 o superior; `npm install` funciona con cualquiera)
 - MySQL 8 o MariaDB 10.6 o superior (en Windows sirve el de XAMPP)
 - Una clave gratuita de CoinMarketCap: <https://pro.coinmarketcap.com/signup>
 
@@ -292,7 +292,7 @@ Capturas de la aplicación funcionando con datos reales, en [`docs/evidencias/`]
 **La aplicación no se desplegó en esta entrega.** El enunciado marca el despliegue como opcional, y se decidió no hacerlo por dos motivos:
 
 1. **No hay presupuesto para el hosting.** La aplicación necesita, a la vez:
-   - PHP 8.3 o superior;
+   - PHP 8.4 o superior;
    - una base de datos MySQL persistente;
    - un proceso programado cada minuto (`schedule:run`). Sin él no se guardan los snapshots y la gráfica deja de crecer.
 
@@ -305,7 +305,7 @@ Para compensar, la aplicación se puede levantar con **un solo comando** usando 
 
 La aplicación está lista para producción; desplegarla toma unas 1 a 1,5 horas:
 
-1. Un servidor con PHP 8.3+ (extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`), Composer, MySQL 8 o MariaDB 10.6+, y Node 20+ solo para compilar.
+1. Un servidor con PHP 8.4+ (extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`), Composer, MySQL 8 o MariaDB 10.6+, y Node 20+ solo para compilar.
 2. Instalar las dependencias y compilar el frontend:
 
    ```bash
