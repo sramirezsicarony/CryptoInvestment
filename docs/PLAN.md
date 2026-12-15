@@ -31,22 +31,22 @@ Mensaje clave del enunciado: **"simple, bien pensada, funcional y bien explicada
 
 > Verificar los números en https://coinmarketcap.com/api/pricing/ y https://coinmarketcap.com/api/documentation/v1/ y con `GET /v1/key/info` (que devuelve el uso real de créditos) — citarlos en el análisis.
 
-Valores de referencia del plan Basic: **~10 000 créditos/mes**, **30 solicitudes/min**, sin endpoints históricos.
+Valores verificados en la documentación actual (15/12/2026) del plan Basic: **15 000 créditos/mes**, **50 solicitudes/min**. Detalle completo en `docs/API_COINMARKETCAP.md`.
 
 | Endpoint | Uso en el sistema | Costo aprox. |
 |---|---|---|
-| `GET /v1/cryptocurrency/map` | Sincronizar catálogo para búsqueda (id, name, symbol, slug, rank) | 1 crédito por cada 5 000 resultados |
-| `GET /v2/cryptocurrency/quotes/latest?id=1,1027,...` | Cotizaciones de **todas** las monedas seguidas en **una sola llamada** | 1 crédito por cada 100 monedas |
+| `GET /v1/cryptocurrency/map` | Sincronizar catálogo para búsqueda (id, name, symbol, slug, rank) | 0 créditos |
+| `GET /v3/cryptocurrency/quotes/latest?id=1,1027,...` | Cotizaciones de **todas** las monedas seguidas en **una sola llamada** | 1 crédito por cada 250 monedas |
 | `GET /v1/key/info` | Panel de estado / uso de créditos | 0 créditos |
-| `GET /v2/cryptocurrency/info` (opcional) | Logo de la moneda | 1 crédito / 100 monedas — se guarda en BD una sola vez |
+| `GET /v2/cryptocurrency/info` (opcional) | Logo de la moneda | 1 crédito / 250 monedas — se guarda en BD una sola vez |
 
 ### Estimación de créditos (va al análisis)
 
-- Presupuesto: 10 000 / 30 días ≈ **333 créditos/día** ≈ 13,9/hora.
-- Snapshot cada 5 min con ≤ 100 monedas = 12 × 24 = **288 créditos/día ≈ 8 640/mes**.
-- Map diario ≈ 2/día ≈ 60/mes. Cotización inmediata al agregar una moneda ≈ 1 crédito por alta (~300/mes con margen).
-- Total ≈ **9 000/mes → 90 % del cupo, 10 % de margen**.
-- Cada 1 min serían 43 200/mes (inviable); cada 3 min, 14 400 (excede). **5 min es el mínimo seguro**. Configurable con `CMC_SNAPSHOT_MINUTES`.
+- Presupuesto: 15 000 / 30 días ≈ **500 créditos/día**.
+- Snapshot cada 5 min con ≤ 250 monedas = 12 × 24 = **288 créditos/día ≈ 8 640/mes**.
+- Map diario: 0 créditos. Al agregar una moneda: cotización + logo + precarga de 30 días horarios ≈ 10 créditos por alta (~1 000/mes).
+- Total ≈ **9 640/mes → 64 % del cupo, 36 % de margen**.
+- Cada 1 min serían 43 200/mes (inviable); cada 3 min, 14 400 (96 %, sin margen). **5 min es el mínimo con margen holgado**. Configurable con `COINMARKETCAP_SNAPSHOT_MINUTES`.
 - El polling del navegador (por defecto 60 s, configurable 15 s–5 min desde la UI) **consume 0 créditos**: lee la BD/caché. Así se cumple "tiempo real" sin quemar el plan.
 
 ### Postman
@@ -162,7 +162,7 @@ routes/console.php → Schedule::command('cmc:snapshot')->everyFiveMinutes()->wi
 | 11:00–11:40 | **Evidencias**: capturas 360/768/1366, video ≤ 5 min (actualización, alta/baja desde 2 navegadores, rango, simulación de error con key inválida), README final | `docs/readme-evidence` |
 | 11:40–12:00 | Release: PR develop→main, tag v1.0.0, revisión final de la checklist, guion de sustentación | `main` |
 
-**Truco clave para la demo del historial:** el historial necesita tiempo para acumularse. Arrancar `php artisan schedule:work` **lo antes posible (hora ~5:30)** con 5–8 monedas para tener ~6 h de datos reales al grabar el video. Además, un seeder **opcional y claramente marcado como demo** (`DemoHistorySeeder`) que genera 30 días sintéticos solo para probar la gráfica en local — documentado como tal, nunca mezclado con datos reales en producción.
+**Historial desde el primer momento:** al agregar una moneda se precargan 30 días de datos horarios reales con `quotes/historical` (verificado en el plan Basic, 8 créditos). Los snapshots cada 5 min se suman encima. Igual conviene arrancar `php artisan schedule:work` temprano (hora ~5:30) para tener horas de snapshots finos al grabar el video. No se usan datos sintéticos.
 
 **Recortes si se atrasa** (en este orden): despliegue → logos de monedas → panel de status/créditos → muestreo del historial → tests de feature (dejar al menos los del servicio CMC).
 
