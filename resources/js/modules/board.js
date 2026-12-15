@@ -101,6 +101,7 @@ function card(item) {
  * @param {Array<{id: number, coin: object, quote: object|null}>} items
  */
 export function renderBoard(items) {
+    setEmptyMessage('Tu lista está vacía', 'Usa el buscador para agregar tu primera criptomoneda.');
     elements.loading.classList.add('hidden');
     elements.empty.classList.toggle('hidden', items.length > 0);
     elements.table.classList.toggle('hidden', items.length === 0);
@@ -111,6 +112,25 @@ export function renderBoard(items) {
 
     previousPrices.clear();
     items.forEach((item) => previousPrices.set(item.coin.cmc_id, item.quote?.price ?? null));
+}
+
+/**
+ * Primera carga fallida: no hay datos que mostrar, pero tampoco se debe decir que la lista está vacía.
+ * @param {string} detail
+ */
+export function renderBoardUnavailable(detail) {
+    elements.loading.classList.add('hidden');
+    elements.table.classList.add('hidden');
+    elements.rows.innerHTML = '';
+    elements.cards.innerHTML = '';
+    elements.count.textContent = '';
+    setEmptyMessage('No se pudo cargar la lista de seguimiento', detail);
+    elements.empty.classList.remove('hidden');
+}
+
+function setEmptyMessage(title, detail) {
+    elements.empty.querySelector('[data-title]').textContent = title;
+    elements.empty.querySelector('[data-detail]').textContent = detail;
 }
 
 /**

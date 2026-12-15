@@ -1,58 +1,264 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CryptoInvestment
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web de una sola página (SPA) para seguir criptomonedas en tiempo real. Permite buscar monedas, mantener una lista de seguimiento persistente, ver precio y variaciones que se actualizan solas, y consultar el historial de precios en una gráfica construida con los datos que guarda el propio sistema.
 
-## About Laravel
+Datos de [CoinMarketCap](https://coinmarketcap.com/api/) (plan gratuito Basic). Desarrollado como prueba técnica para IGNIWEB S.A.S.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+![Tablero en escritorio (1366 px)](docs/evidencias/01-escritorio-1366-completo.png)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Contenido
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- [Funcionalidades](#funcionalidades)
+- [Tecnologías](#tecnologías)
+- [Arquitectura](#arquitectura)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+- [Ejecución](#ejecución)
+- [Comandos de Artisan](#comandos-de-artisan)
+- [API propia](#api-propia)
+- [Pruebas](#pruebas)
+- [Colección de Postman](#colección-de-postman)
+- [Evidencias](#evidencias)
+- [Documentación](#documentación)
+- [Flujo de trabajo con Git](#flujo-de-trabajo-con-git)
+- [Seguridad de la clave de API](#seguridad-de-la-clave-de-api)
+- [Limitaciones conocidas](#limitaciones-conocidas)
 
-## Learning Laravel
+## Funcionalidades
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| # | Requisito | Cómo se cumple |
+|---|---|---|
+| F1 | Búsqueda por nombre o símbolo | Buscador con autocompletado sobre un catálogo local de unas 7.700 monedas: responde al instante y no gasta créditos. Se maneja con el teclado (↑ ↓ Enter Esc). |
+| F2 | Lista de seguimiento persistente | Se guarda en MySQL. Es la misma en cualquier dispositivo o navegador. |
+| F3 | Tablero | Precio, variación de 1 h, 24 h y 7 d, volumen de 24 h y capitalización. Las alzas van en verde con ▲ y las bajas en rojo con ▼. Tabla en escritorio y tarjetas en el celular. |
+| F4 | Actualización automática | Intervalo configurable (15 s, 30 s, 60 s o 5 min) sin recargar la página. Muestra la hora de la última actualización y se pausa cuando la pestaña está oculta. |
+| F5 | Historial con Chart.js | Rangos rápidos de 24 h, 7 d y 30 d, o fechas desde/hasta, con datos propios guardados cada 5 minutos. Al agregar una moneda se precargan sus últimos 30 días. |
+| F6 | Diseño responsive | Probado a 360, 768 y 1366 px. |
+| F7 | Mensajes de error | Indicador de estado y avisos para el límite de consultas, el proveedor caído, los datos desactualizados, la falta de conexión y los rangos sin datos. Siempre se conservan en pantalla los últimos datos. |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tecnologías
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+| Capa | Tecnología |
+|---|---|
+| Backend | PHP 8.3+ (probado con 8.5), **Laravel 13** |
+| Base de datos | MySQL 8 / MariaDB 10.11 |
+| Frontend | Blade + JavaScript (módulos ES, `fetch`), **Chart.js 4**, Tailwind CSS 4, Vite |
+| Pruebas | PHPUnit (67 pruebas) con `Http::fake()`: ninguna prueba gasta créditos |
+| Proveedor de datos | CoinMarketCap API, plan Basic |
 
-## Agentic Development
+**¿Por qué Laravel y no CodeIgniter?** Laravel trae de fábrica lo que el reto exige: Scheduler para los snapshots periódicos, cliente HTTP con `timeout` y `retry`, caché, migraciones y seeders, validación con Form Requests, API Resources y `Http::fake()` para probar la integración sin llamar a la API real. En CodeIgniter el scheduler y la caché habría que armarlos a mano. Las demás decisiones están en el [documento de análisis §7](docs/ANALISIS.md#7-decisiones-técnicas).
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Arquitectura
 
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```mermaid
+flowchart LR
+    B[Navegador<br/>SPA] -- "fetch /api/* (polling)" --> A[API Laravel]
+    A -- lee --> DB[(MySQL)]
+    S[Scheduler<br/>cada 5 min] -- "cmc:snapshot" --> C[CoinMarketCapClient]
+    A -- "alta / precarga" --> C
+    C -- "HTTPS + X-CMC_PRO_API_KEY" --> CMC[CoinMarketCap]
+    C -- guarda --> DB
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- **El navegador nunca llama a CoinMarketCap:** solo consulta la API propia. La clave se queda en el servidor.
+- **Snapshots programados:** cada 5 minutos el Scheduler consulta en **una sola llamada** los precios de toda la lista y los guarda en `price_snapshots`. Así se arma el historial propio que usa la gráfica.
+- **El polling del navegador cuesta 0 créditos:** lee el último snapshot de la base de datos.
+- **Consumo estimado:** unos 9.500 créditos al mes, el 64 % del plan gratuito de 15.000.
 
-## Contributing
+Modelo de datos (3 tablas: `cryptocurrencies`, `watchlist_items`, `price_snapshots`), diagramas y diccionario de datos: [docs/ANALISIS.md §5](docs/ANALISIS.md#5-modelo-de-datos).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Requisitos
 
-## Code of Conduct
+- PHP 8.3 o superior con las extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl` y `fileinfo`
+- Composer 2
+- Node.js 20 o superior y npm
+- MySQL 8 o MariaDB 10.6 o superior (en Windows sirve el de XAMPP)
+- Una clave gratuita de CoinMarketCap: <https://pro.coinmarketcap.com/signup>
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Instalación
 
-## Security Vulnerabilities
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/sramirezsicarony/CryptoInvestment.git
+cd CryptoInvestment
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# 2. Dependencias
+composer install
+npm install
 
-## License
+# 3. Variables de entorno
+cp .env.example .env          # en PowerShell: Copy-Item .env.example .env
+php artisan key:generate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Edita `.env` y completa:
+
+```dotenv
+DB_DATABASE=crypto_investment
+DB_USERNAME=root
+DB_PASSWORD=
+
+COINMARKETCAP_API_KEY=tu_clave_aquí     # nunca la subas al repositorio
+```
+
+Otras variables opcionales:
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `COINMARKETCAP_SNAPSHOT_MINUTES` | `5` | Cada cuántos minutos se guarda un snapshot (1 a 59) |
+| `COINMARKETCAP_TIMEOUT` | `10` | Tiempo máximo de espera por petición, en segundos |
+| `COINMARKETCAP_CONVERT` | `USD` | Moneda de conversión |
+| `APP_DISPLAY_TIMEZONE` | `America/Bogota` | Zona horaria en la que se muestran las horas (en la base de datos se guarda UTC) |
+
+```bash
+# 4. Crear la base de datos (una sola vez)
+mysql -u root -e "CREATE DATABASE crypto_investment CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+
+# 5. Tablas y datos iniciales: 10 monedas y una lista con BTC, ETH y SOL
+php artisan migrate --seed
+
+# 6. Catálogo completo de monedas para el buscador (0 créditos)
+php artisan cmc:sync-coins
+
+# 7. Primer snapshot y 30 días de historial para la lista inicial (~25 créditos)
+php artisan cmc:snapshot
+php artisan cmc:backfill
+
+# 8. Compilar el frontend
+npm run build
+```
+
+> Los pasos 6 y 7 son opcionales: sin ellos la aplicación funciona, pero el buscador solo tendrá las 10 monedas del seeder y la gráfica empezará vacía.
+
+## Ejecución
+
+Hacen falta **dos procesos**: el servidor web y el programador de tareas, que guarda los snapshots.
+
+```bash
+# Terminal 1: servidor web → http://127.0.0.1:8000
+php artisan serve
+
+# Terminal 2: snapshots cada 5 min y catálogo diario a las 03:00 UTC
+php artisan schedule:work
+```
+
+Para desarrollar el frontend con recarga en caliente, ejecuta además `npm run dev`.
+
+**En producción**, en lugar de `schedule:work` se agrega una sola entrada de cron:
+
+```cron
+* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1
+```
+
+En Windows, el equivalente es una tarea del Programador de tareas que ejecute `php artisan schedule:run` cada minuto.
+
+Para revisar las tareas programadas:
+
+```bash
+php artisan schedule:list
+```
+
+## Comandos de Artisan
+
+| Comando | Créditos | Qué hace |
+|---|---|---|
+| `php artisan cmc:sync-coins` | 0 | Sincroniza el catálogo local de monedas (`/v1/cryptocurrency/map`). Programado a diario. |
+| `php artisan cmc:snapshot` | 1 por cada 250 monedas | Guarda el precio actual de las monedas en seguimiento. Programado cada 5 min. Si se repite en el mismo minuto, no duplica filas. |
+| `php artisan cmc:backfill [--days=30] [--force]` | ~8 por moneda | Precarga el historial horario de las monedas que aún no lo tienen. |
+
+## API propia
+
+Base: `/api`. Todas las respuestas son JSON. Los errores tienen siempre la forma `{"error": {"code": "...", "message": "..."}}`. Límite: 60 peticiones por minuto por IP.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/coins/search?q=btc` | Busca en el catálogo local (máx. 10 resultados) |
+| GET | `/api/watchlist` | Lista de seguimiento con la última cotización |
+| POST | `/api/watchlist` | Agrega una moneda: `{"cmc_id": 1}`. Responde 201, 409 si ya existe o 422 si no es válida |
+| POST | `/api/watchlist/{id}/history` | Precarga 30 días de historial de esa moneda |
+| DELETE | `/api/watchlist/{id}` | Quita una moneda (204). Su historial se conserva |
+| GET | `/api/quotes` | Cotizaciones del tablero + `meta` con el estado del sistema (0 créditos) |
+| GET | `/api/coins/{cmc_id}/history?range=7d` | Historial: `range=24h\|7d\|30d` o `from=AAAA-MM-DD&to=AAAA-MM-DD` (máx. 500 puntos) |
+| GET | `/api/status` | Estado del proveedor, último snapshot y créditos usados en el mes |
+
+Códigos de error: `VALIDATION_ERROR` (422), `NOT_FOUND` (404), `ALREADY_IN_WATCHLIST` (409), `WATCHLIST_FULL` (422, máximo 50 monedas), `TOO_MANY_REQUESTS` (429), `RATE_LIMIT` (429, límite de CoinMarketCap), `PROVIDER_UNAVAILABLE` (503), `PROVIDER_AUTH` / `PROVIDER_BAD_REQUEST` (502). Un rango sin datos responde 200 con `meta.code = "NO_DATA"`.
+
+Ejemplos de respuesta y detalle de cada endpoint: [docs/ANALISIS.md §6.1](docs/ANALISIS.md#61-endpoints-propios).
+
+## Pruebas
+
+```bash
+php artisan test
+```
+
+- **67 pruebas, 290 aserciones.** Usan SQLite en memoria y `Http::fake()`, así que no necesitan MySQL ni la clave de CoinMarketCap.
+- Cubren:
+  - el esquema de la base de datos;
+  - el cliente de CoinMarketCap: respuestas, cada código de error, reintentos y pausa por límite;
+  - la sincronización del catálogo, los snapshots y la precarga;
+  - todos los endpoints, con sus validaciones y errores;
+  - el límite de peticiones;
+  - la página principal.
+
+## Colección de Postman
+
+En [`postman/`](postman) hay una colección y un entorno:
+
+- **App:** todos los endpoints propios. Basta con definir `app_url` (por defecto `http://127.0.0.1:8000`).
+- **CoinMarketCap:** las llamadas a la API externa que se usaron para validar el diseño, incluidos los casos de error. Escribe tu clave en la variable secreta `cmc_api_key` del entorno. El archivo se entrega **sin la clave**.
+
+## Evidencias
+
+Capturas de la aplicación funcionando con datos reales, en [`docs/evidencias/`](docs/evidencias):
+
+| Celular (360 px) | Tablet (768 px) |
+|---|---|
+| <img src="docs/evidencias/08-celular-360-completo.png" width="260" alt="Tablero en celular"> | <img src="docs/evidencias/07-tablet-768-completo.png" width="420" alt="Tablero en tablet"> |
+
+| Archivo | Qué muestra |
+|---|---|
+| `01-escritorio-1366-completo` | Tablero completo en escritorio |
+| `02-escritorio-1366-buscador` | Buscador con resultados ("En tu lista" / "Agregar") |
+| `03-escritorio-1366-grafica-30d` | Historial de 30 días (muestreado a 365 puntos) |
+| `04-escritorio-1366-grafica-24h-eth` | Historial de 24 h de Ethereum |
+| `05-escritorio-1366-rango-sin-datos` | Mensaje de rango sin datos (`NO_DATA`) |
+| `06-escritorio-1366-fechas-invertidas` | Validación de fechas invertidas |
+| `07-tablet-768-completo` | Tablero en tablet |
+| `08-celular-360-completo` | Tablero en celular (tarjetas) |
+| `09-celular-360-buscador` | Buscador en celular |
+| `10-error-limite-consultas-simulado` | Aviso de límite de consultas a CoinMarketCap* |
+| `11-error-sin-conexion-simulado` | Aviso sin conexión, conservando los datos en pantalla* |
+| `12-celular-360-sin-conexion-simulado` | Primera carga sin conexión en celular* |
+
+\* Los errores se simularon interceptando la respuesta de `/api/quotes` en el navegador, para no agotar a propósito el límite real del plan. El backend que los genera está cubierto por las pruebas automáticas.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/ANALISIS.md](docs/ANALISIS.md) | Supuestos, requerimientos funcionales y no funcionales con criterios de aceptación, modelo entidad-relación, arquitectura, endpoints, decisiones técnicas y matriz de trazabilidad |
+| [docs/API_COINMARKETCAP.md](docs/API_COINMARKETCAP.md) | Investigación del plan Basic: límites, endpoints, consumo de créditos, errores y pruebas reales |
+| [docs/PLAN.md](docs/PLAN.md) | Plan de trabajo de 12 horas |
+| [docs/entrega/](docs/entrega) | Documentación técnica de entrega en Word |
+
+## Flujo de trabajo con Git
+
+- `main`: versiones entregables, con etiqueta (`v1.0.0`).
+- `develop`: integración.
+- `feature/*`: una rama por funcionalidad. Cada una entra a `develop` mediante un pull request.
+- Commits pequeños con [Conventional Commits](https://www.conventionalcommits.org/es/) en español (`feat`, `fix`, `test`, `docs`, `chore`).
+
+## Seguridad de la clave de API
+
+- La clave solo vive en `.env`, que está en `.gitignore`. El archivo `.env.example` se entrega con `COINMARKETCAP_API_KEY=` vacío.
+- Solo el servidor llama a CoinMarketCap, con el header `X-CMC_PRO_API_KEY`. La clave nunca llega al navegador ni aparece en las respuestas, los logs o los mensajes de error.
+- Se verificó que la clave no está en ningún commit del historial.
+
+## Limitaciones conocidas
+
+- **Sin autenticación:** hay una sola lista de seguimiento compartida (supuesto S-01). El modelo de datos permite agregar usuarios más adelante.
+- **Resolución del historial:**
+  - los primeros 30 días precargados tienen un punto por hora;
+  - desde que la moneda se agrega, hay un punto cada 5 minutos;
+  - en rangos largos la API devuelve como máximo 500 puntos, muestreados de forma uniforme.
+- **Frecuencia de los precios:** el plan gratuito limita qué tan seguido conviene consultar. Por eso los precios del tablero se renuevan cada 5 minutos, aunque el navegador consulte con más frecuencia.

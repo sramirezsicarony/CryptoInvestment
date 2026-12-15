@@ -88,8 +88,8 @@
             </div>
 
             <div id="board-empty" class="hidden px-4 py-10 text-center sm:px-5">
-                <p class="font-medium">Tu lista está vacía</p>
-                <p class="mt-1 text-sm text-slate-600">Usa el buscador para agregar tu primera criptomoneda.</p>
+                <p class="font-medium" data-title>Tu lista está vacía</p>
+                <p class="mt-1 text-sm text-slate-600" data-detail>Usa el buscador para agregar tu primera criptomoneda.</p>
             </div>
 
             {{-- Escritorio y tablet: tabla --}}
@@ -154,7 +154,7 @@
 
             <div class="relative mt-4 h-72 sm:h-80 lg:h-96">
                 <canvas id="history-chart" role="img" aria-label="Gráfica del historial de precios"></canvas>
-                <div id="history-empty" class="absolute inset-0 hidden place-items-center rounded-lg bg-white/90 text-center">
+                <div id="history-empty" class="absolute inset-0 hidden place-items-center rounded-lg bg-white text-center">
                     <div class="px-6">
                         <p class="font-medium" data-title>No hay datos para el rango seleccionado</p>
                         <p class="mt-1 text-sm text-slate-600" data-detail>Prueba con un rango más amplio.</p>
