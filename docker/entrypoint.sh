@@ -51,7 +51,7 @@ if [ "${CONTAINER_ROLE:-app}" = "app" ]; then
         touch storage/app/.docker-bootstrapped
     fi
 
-    log "Listo. Abre http://localhost:${APP_PORT:-8080}"
+    log "Listo. Abre ${APP_URL:-http://localhost:${APP_PORT:-8080}}"
 fi
 
 exec "$@"

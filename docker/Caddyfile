@@ -1,0 +1,6 @@
+# Proxy con HTTPS automático (certificado gratuito de Let's Encrypt) para el despliegue en un servidor.
+# SITE_DOMAIN viene de docker-compose.aws.yml.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8000
+}
