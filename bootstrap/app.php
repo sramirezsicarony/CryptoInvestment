@@ -30,7 +30,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Detrás de un proxy con HTTPS (por ejemplo Caddy en el despliegue de AWS) se confía en sus
+        // cabeceras X-Forwarded-* para generar URLs https. Sin TRUSTED_PROXIES no se confía en nadie.
+        if ($trustedProxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $trustedProxies);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions) use ($apiError): void {
         $exceptions->shouldRenderJsonWhen(

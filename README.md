@@ -6,7 +6,9 @@ Datos de [CoinMarketCap](https://coinmarketcap.com/api/) (plan gratuito Basic). 
 
 ![Tablero en escritorio (1366 px)](docs/evidencias/01-escritorio-1366-completo.png)
 
-> **¿Solo quieres probarla?** Con Docker basta un comando: [Inicio rápido con Docker](#inicio-rápido-con-docker).
+> **Aplicación publicada:** **<https://3-148-89-98.sslip.io>** (AWS EC2, con HTTPS).
+>
+> **¿Prefieres correrla en tu equipo?** Con Docker basta un comando: [Inicio rápido con Docker](#inicio-rápido-con-docker).
 
 ## Contenido
 
@@ -289,46 +291,41 @@ Capturas de la aplicación funcionando con datos reales, en [`docs/evidencias/`]
 
 ## Despliegue
 
-**La aplicación no se desplegó en esta entrega.** El enunciado marca el despliegue como opcional, y se decidió no hacerlo por dos motivos:
+La aplicación está publicada en **<https://3-148-89-98.sslip.io>**, en un servidor de AWS con los mismos contenedores de Docker que se usan en local.
 
-1. **No hay presupuesto para el hosting.** La aplicación necesita, a la vez:
-   - PHP 8.4 o superior;
-   - una base de datos MySQL persistente;
-   - un proceso programado cada minuto (`schedule:run`). Sin él no se guardan los snapshots y la gráfica deja de crecer.
+| Pieza | Detalle |
+|---|---|
+| Servidor | AWS EC2 `t3.small` (2 vCPU, 2 GB de RAM y 2 GB de swap), Ubuntu 24.04, región `us-east-2` (Ohio), plan gratuito de AWS |
+| Dirección | IP elástica (fija) `3.148.89.98`. El nombre `3-148-89-98.sslip.io` es un DNS público gratuito que apunta a esa IP, así no hace falta comprar un dominio. |
+| HTTPS | [Caddy](https://caddyserver.com/) como proxy, con un certificado de Let's Encrypt que obtiene y renueva solo. Las peticiones por `http://` se redirigen a `https://`. |
+| Contenedores | `caddy` (puertos 80 y 443), `app`, `scheduler` y `db`. La app y MySQL no quedan expuestos a internet: solo Caddy los alcanza. |
+| Firewall | Grupo de seguridad con 80 y 443 abiertos, y SSH (22) solo desde la IP del desarrollador |
+| Clave de la API | Solo en el `.env` del servidor (permisos `600`). No está en el repositorio ni en la imagen. |
 
-   Un servicio que ofrezca las tres cosas de forma estable es de pago. Las opciones gratuitas o de prueba suelen tener alguna limitación: no permiten cron, suspenden el servicio por inactividad (lo que detiene el scheduler), limitan la base de datos o piden una tarjeta de crédito.
-2. **Cuidar los créditos de la API.** Hay una sola clave del plan gratuito, con 15.000 créditos al mes. Los snapshots cada 5 minutos consumen unos 8.640 créditos al mes por entorno. Si el entorno local y uno desplegado tomaran snapshots con la misma clave, el consumo llegaría a unos 17.280 créditos al mes, el 115 % del plan. CoinMarketCap cortaría el servicio con el error de límite mensual hasta el mes siguiente. Desplegar exige una segunda clave o apagar el entorno local.
+**Créditos:** el entorno publicado es el único que toma snapshots con la clave (unos 8.640 créditos al mes, el 58 % del plan). Mientras esté publicado, el entorno local no debe correr `schedule:work` con la misma clave.
 
-Para compensar, la aplicación se puede levantar con **un solo comando** usando [Docker](#inicio-rápido-con-docker), sin instalar PHP ni MySQL. También hay una [instalación manual](#instalación) verificada desde cero. Las [evidencias](#evidencias) y el video muestran la aplicación funcionando con datos reales.
+**Limitación conocida:** la aplicación no tiene usuarios, así que cualquiera con el enlace puede agregar o quitar monedas de la lista. Cada moneda agregada gasta unos 8 créditos; la API propia limita la cantidad de peticiones por minuto.
 
-### Guía para desplegar cuando haya presupuesto
+### Cómo se desplegó
 
-La aplicación está lista para producción; desplegarla toma unas 1 a 1,5 horas:
-
-1. Un servidor con PHP 8.4+ (extensiones `pdo_mysql`, `mbstring`, `openssl`, `curl`, `fileinfo`), Composer, MySQL 8 o MariaDB 10.6+, y Node 20+ solo para compilar.
-2. Instalar las dependencias y compilar el frontend:
-
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   npm ci && npm run build
-   ```
-
-3. Definir las variables de entorno en el panel del hosting, nunca en el repositorio:
-   - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://…`
-   - `APP_KEY` (se genera con `php artisan key:generate --show`)
-   - `DB_*`
-   - `COINMARKETCAP_API_KEY`: idealmente una clave propia de ese entorno.
-4. Preparar la base de datos y los datos iniciales, y optimizar:
+1. Crear una instancia EC2 (Ubuntu 24.04, `t3.small`, 20 GB) con una IP elástica, y un grupo de seguridad con los puertos 80 y 443 abiertos y el 22 solo para la IP propia.
+2. Instalar Docker en el servidor (`curl -fsSL https://get.docker.com | sh`).
+3. Clonar el repositorio y crear el `.env` con dos variables:
 
    ```bash
-   php artisan migrate --force --seed
-   php artisan cmc:sync-coins
-   php artisan cmc:backfill
-   php artisan config:cache && php artisan route:cache && php artisan view:cache
+   COINMARKETCAP_API_KEY=...
+   SITE_DOMAIN=3-148-89-98.sslip.io   # <ip-con-guiones>.sslip.io, o un dominio propio
    ```
 
-5. Programar el cron: `* * * * * cd /ruta/al/proyecto && php artisan schedule:run >> /dev/null 2>&1`.
-6. Servir con HTTPS, con la raíz del sitio apuntando a `public/`.
+4. Levantar los contenedores con el archivo adicional de producción, que agrega Caddy y configura `APP_URL` y los proxies de confianza:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d --build
+   ```
+
+   El primer arranque crea las tablas, carga los datos iniciales, sincroniza el catálogo y precarga 30 días de historial, igual que en local.
+
+Para actualizar después de un cambio: `git pull` y el mismo `docker compose ... up -d --build`.
 
 ## Flujo de trabajo con Git
 
